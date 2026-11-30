@@ -1,5 +1,5 @@
 ---
-lastmod: 2024-11-20
+lastmod: 2026-11-30
 date: 2024-11-20
 linktitle: Intro to AuthZ and AuthN
 title: Authorization and Authentication (authZ + authN)
@@ -47,9 +47,9 @@ You can make many possible combinations, and the independence of these two sides
 ## Authentication (AuthN)
 Authentication takes care of **recognizing** legitimate users. Generally, you will delegate the authentication to an Identity Provider (for short, **IdP**). The IdP can be your existing monolithic application that checks a user and password or a more fancy IdP using industry standards, whether it's SaaS or self-hosted (e.g., Auth0, Azure AD, Google Firebase, Keycloak...). The IdP takes care of the authentication methods you want to support. E.g., Password-based User Authentication, One-time Password (OTP), Single Sign-On (SSO), Biometric/Passwordless Authentication, etc. The IdP will then generate a signed token that KrakenD can use to authorize the user.
 
-Aside from tokens, you can also use a certificate to authenticate to your gateway or the gateway to connect to a backend service. Both scenarios are supported on [Mutual TLS (mTLS)](/docs/authorization/mutual-authentication/).
+Aside from tokens, you can also use a certificate to authenticate to your gateway or the gateway to connect to a backend service. Both scenarios are supported on [Mutual TLS (mTLS)](/docs/authorization/mutual-authentication/). For simpler setups, [Basic Authentication](/docs/authentication/basic-authentication/) checks a username and password against an htpasswd file.
 
-In addition, the Enterprise Edition adds other methods like [Google Cloud service-to-service](/docs/enterprise/authentication/gcloud/) or more "classic" (and less secure) authentication methods, such as [API-key authentication](/docs/enterprise/authentication/api-keys/), [Basic Authentication](/docs/enterprise/authentication/basic-authentication/), or even [Microsoft's NTLM (NT Lan Manager) Authentication](/docs/enterprise/authentication/ntlm/).
+In addition, the Enterprise Edition adds other methods like [Google Cloud service-to-service](/docs/enterprise/authentication/gcloud/) or more "classic" (and less secure) authentication methods, such as [API-key authentication](/docs/enterprise/authentication/api-keys/), or even [Microsoft's NTLM (NT Lan Manager) Authentication](/docs/enterprise/authentication/ntlm/).
 
 ## Authorization (AuthZ)
 Authorization determines what authenticated users or systems are **permitted** to do. KrakenD provides flexible options for fine-grained access control. The most common method is Token-based authorization (see below). In addition to JWT, you can also use [OAuth2 Client Credentials](/docs/enterprise/authorization/client-credentials/) for machine-to-machine communication. KrakenD verifies the client's credentials with this flow and enforces scope-based access controls.
