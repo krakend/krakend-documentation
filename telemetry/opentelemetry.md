@@ -88,7 +88,7 @@ The entire configuration is as follows:
 Setting `trace_sample_rate` to `0` does not turn sampling off. KrakenD treats `0` as an unset value and applies the default rate of `1`, so it reports every trace. To stop sending traces, set `disable_traces` to `true` in each exporter. To keep only a small share of traces, use a small positive rate such as `0.01`.
 {{< /note >}}
 
-{{< badge >}}Enterprise{{< /badge >}} users can also drop individual metrics by name or prefix from every exporter with the `skip_metrics` list. See [metric filtering](/docs/enterprise/telemetry/opentelemetry-metric-filtering/).
+In the {{< badge >}}Enterprise{{< /badge >}} edition, you can also drop individual metrics by name or prefix from every exporter with the `skip_metrics` list. See [metric filtering](/docs/enterprise/telemetry/opentelemetry-metric-filtering/).
 
 Here's an example with a Grafana Tempo and a Prometheus.
 
