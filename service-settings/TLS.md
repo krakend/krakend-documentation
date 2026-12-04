@@ -1,5 +1,5 @@
 ---
-lastmod: 2024-07-04
+lastmod: 2026-12-04
 date: 2019-02-22
 linktitle: TLS
 title: TLS Configuration
@@ -106,6 +106,57 @@ If you need to **define TLS options for an individual backend** see [HTTP Client
 These are the `client_tls` options:
 
 {{< schema data="client_tls.json" >}}
+
+## Post-Quantum Cryptography
+KrakenD supports **post-quantum cryptography** in the TLS key exchange, both when it listens to clients (`tls`) and when it connects to your backends (`client_tls`). The post-quantum groups combine a classic curve with ML-KEM, the key encapsulation mechanism standardized in [FIPS 203](https://csrc.nist.gov/pubs/fips/203/final). Use them to protect your traffic against attackers who record it today to decrypt it in the future with a quantum computer.
+
+To choose the groups that KrakenD negotiates, add their identifiers to the `curve_preferences` list:
+
+| Value | Group | Key exchange |
+|---|---|---|
+| `4588` | X25519MLKEM768 | Hybrid post-quantum, the one that current browsers and OpenSSL 3.5 offer by default |
+| `4587` | SecP256r1MLKEM768 | Hybrid post-quantum |
+| `4589` | SecP384r1MLKEM1024 | Hybrid post-quantum |
+| `514` | MLKEM1024 | Post-quantum only, not hybrid |
+| `29` | X25519 | Classic |
+| `23` | P-256 | Classic |
+| `24` | P-384 | Classic |
+| `25` | P-521 | Classic |
+
+For example, the following configuration negotiates X25519MLKEM768 with the clients and backends that support it, and the classic curves with the rest:
+
+```json
+{
+  "version": 4,
+  "tls": {
+    "keys": [
+      {
+        "public_key": "/path/to/cert.pem",
+        "private_key": "/path/to/key.pem"
+      }
+    ],
+    "curve_preferences": [4588, 29, 23, 24, 25]
+  },
+  "client_tls": {
+    "curve_preferences": [4588, 29, 23, 24, 25]
+  }
+}
+```
+
+The list declares the groups that KrakenD allows, not an order of preference: when the list includes post-quantum groups, KrakenD always prefers them over the classic curves. The post-quantum groups work only in TLS 1.3, so keep at least one classic curve in the list if you accept TLS 1.2 with `min_version`. KrakenD ignores any identifier it doesn't support, without an error.
+
+To check the group that KrakenD negotiates, connect with OpenSSL 3.5 or later:
+
+{{< terminal title="Check the negotiated key exchange group" >}}
+openssl s_client -connect localhost:8080 </dev/null 2>/dev/null | grep "Negotiated"
+Negotiated TLS1.3 group: X25519MLKEM768
+{{< /terminal >}}
+
+When the `curve_preferences` list has only classic curves, OpenSSL shows a classic key exchange, like `Peer Temp Key: ECDH, prime256v1, 256 bits`, instead.
+
+{{< note title="Not every connection reads curve_preferences" type="info" >}}
+Some connections that KrakenD opens don't use the `tls` or `client_tls` settings, and negotiate the default groups of the Go runtime, which already include the post-quantum ones: for instance, the download of the JSON Web Key Sets in the [JWT validation](/docs/authorization/jwt-validation/) and the [AMQP](/docs/backends/amqp-consumer/) connections. In {{< badge >}}Enterprise{{< /badge >}}, a [backend with its own `client_tls`](/docs/enterprise/backends/http-client/) replaces the one of the service, so declare its `curve_preferences` there too.
+{{< /note >}}
 
 ## Supporting older TLS 1.2 and below
 Although we do not recommend downgrading your installation, this is the configuration you will need to support **older protocol versions**.
