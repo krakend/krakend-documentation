@@ -155,7 +155,7 @@ Negotiated TLS1.3 group: X25519MLKEM768
 When the `curve_preferences` list has only classic curves, OpenSSL shows a classic key exchange, like `Peer Temp Key: ECDH, prime256v1, 256 bits`, instead.
 
 {{< note title="Not every connection reads curve_preferences" type="info" >}}
-Some connections that KrakenD opens don't use the `tls` or `client_tls` settings, and negotiate the default groups of the Go runtime, which already include the post-quantum ones: for instance, the download of the JSON Web Key Sets in the [JWT validation](/docs/authorization/jwt-validation/) and the [AMQP](/docs/backends/amqp-consumer/) connections. In {{< badge >}}Enterprise{{< /badge >}}, a [backend with its own `client_tls`](/docs/enterprise/backends/http-client/) replaces the one of the service, so declare its `curve_preferences` there too.
+Some connections that KrakenD opens don't use the `tls` or `client_tls` settings, and negotiate the default groups of the Go runtime, which already include the post-quantum ones: for instance, the download of the JSON Web Key Sets in the [JWT validation](/docs/authorization/jwt-validation/) and the connections of the [AMQP consumers](/docs/backends/amqp-consumer/) and [AMQP producers](/docs/backends/amqp-producer/). In {{< badge >}}Enterprise{{< /badge >}}, a [backend with its own `client_tls`](/docs/enterprise/backends/http-client/) replaces the one of the service, so declare its `curve_preferences` there too.
 {{< /note >}}
 
 ## Supporting older TLS 1.2 and below
