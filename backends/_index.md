@@ -89,6 +89,7 @@ The check applies only to the parameters that the `url_pattern` uses, and only t
 - A segment is the text between two `/`. Values like `v1.2`, `a..b` or `file.txt` pass the check.
 - Values in the query string pass as they are, so `/search?q={q}` accepts `..` as a search term.
 - The router also returns a `400` for endpoint `{variables}` equal to `.` or `..`, like a request to `/users/../admin`.
+- When `escape_url_params` is off, a value with an invalid percent-encoding, like `%2` or `%zz`, also returns a `400`, because the rest of the URL could complete it into a dot segment.
 
 {{< note title="Relative paths in parameters return a 400" type="info" >}}
 If you build a relative path on purpose, for instance with a Lua script or a previous backend response that sets a parameter to `../other`, the request now returns a `400`. Set the parameter to the final path instead.
