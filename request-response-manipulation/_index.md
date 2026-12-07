@@ -1,5 +1,5 @@
 ---
-lastmod: 2024-11-26
+lastmod: 2026-12-07
 date: 2024-11-26
 toc: true
 linktitle: Manipulation toolkit
@@ -27,6 +27,7 @@ Before you start digging into manipulation, identify which part of the request o
 KrakenD dynamically reshapes, filters, and transforms requests and responses, ensuring compatibility between clients and backends. This simplifies payloads, improves performance, and customizes data delivery to fit client needs. The components available to transform data are:
 
 - [API Composition and Aggregation](/docs/endpoints/response-manipulation/): Combine multiple API responses into a unified payload.
+- [Aggregate a media review summary](/docs/request-response-manipulation/aggregate-a-media-review-summary/): Combine two backends and handle a partial response.
 - [Response Manipulation](/docs/backends/data-manipulation/): The basic operators allow you to group, filter, map, or capture responses.
 - [Static Manipulation](/docs/backends/martian/): Modify requests and responses with static data. For instance, hardcode authentication on an API, or add new headers to a request.
 - [Manipulation of collections](/docs/backends/flatmap/): Handle and manipulate arrays sequentially in payloads.
