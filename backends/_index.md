@@ -1,5 +1,5 @@
 ---
-lastmod: 2025-04-30
+lastmod: 2026-12-07
 date: 2016-09-30
 toc: true
 aliases: ["/docs/backends/overview/"]
@@ -35,7 +35,7 @@ Inside the `backend` array, you need to create an object for each upstream servi
 }
 ```
 
-The `url_pattern` accepts `{variables}` from the endpoint definition, and on {{< badge >}}Enterprise{{< /badge >}} you can also [inject headers](/docs/enterprise/endpoints/dynamic-routing/) with patterns like `/{input_headers.X-Tenant}/foo`
+The `url_pattern` accepts `{variables}` from the endpoint definition, and on {{< badge >}}Enterprise{{< /badge >}} you can also [inject headers](/docs/enterprise/endpoints/dynamic-routing/) with patterns like `/{input_headers.X-Tenant}/foo`. See [Parameters in the URL pattern](#parameters-in-the-url-pattern) for how KrakenD checks and escapes the injected values.
 
 
 All the options relative to the **backend definition** are:
@@ -73,6 +73,68 @@ In the example below, KrakenD offers an endpoint `/v1/products` that merges the 
     ]
 }
 ```
+
+## Parameters in the URL Pattern
+The `url_pattern` accepts **parameters** in curly braces that KrakenD replaces with values of the request before calling the backend. The values come from the endpoint `{variables}`, the [JWT claims](/docs/authorization/jwt-validation/#passing-claims-to-the-backend-url) like `{JWT.sub}`, the responses of a [sequential proxy](/docs/endpoints/sequential-proxy/) like `{resp0_id}`, and on {{< badge >}}Enterprise{{< /badge >}} the headers and query strings of [dynamic routing](/docs/enterprise/endpoints/dynamic-routing/). A parameter can be part of the path or of the query string of the `url_pattern`.
+
+{{< note title="Client controlled values can change the backend URL" type="warning" >}}
+When the client can influence the value of a parameter (a header, a query string, a JWT claim the user can edit, or a field of a previous backend response), the value can alter the URL that the backend receives: a `?` adds query string parameters, a `#` cuts the rest of the `url_pattern`, and a `/` adds path segments. Set `escape_url_params` to `true` in these backends.
+{{< /note >}}
+
+### Rejection of Dot Segments in Parameters
+KrakenD returns a `400 Bad Request` when a parameter injected in the path of the `url_pattern` contains a `.` or `..` segment, also percent-encoded (`%2e%2e`, `..%2Fadmin`). Without this check, a value like `../../admin` reaches paths outside the `url_pattern` on any backend that normalizes dot segments. The check is always on, with no option to disable it.
+
+The check applies only to the parameters that the `url_pattern` uses, and only to the path:
+
+- A segment is the text between two `/`. Values like `v1.2`, `a..b` or `file.txt` pass the check.
+- Values in the query string pass as they are, so `/search?q={q}` accepts `..` as a search term.
+- The router also returns a `400` for endpoint `{variables}` equal to `.` or `..`, like a request to `/users/../admin`.
+- When `escape_url_params` is off, a value with an invalid percent-encoding, like `%2` or `%zz`, also returns a `400`, because the rest of the URL could complete it into a dot segment.
+
+{{< note title="Relative paths in parameters return a 400" type="info" >}}
+If you build a relative path on purpose, for instance with a Lua script or a previous backend response that sets a parameter to `../other`, the request now returns a `400`. Set the parameter to the final path instead.
+{{< /note >}}
+
+### Escaping the Parameters
+The `escape_url_params` option escapes every value injected in the `url_pattern` according to its position, so the value can't alter the structure of the URL. You set it in the `proxy` namespace of the backend's `extra_config`. For instance:
+
+```json
+{
+  "endpoint": "/profile",
+  "extra_config": {
+    "auth/validator": {
+      "alg": "RS256",
+      "jwk_url": "https://auth.example.com/.well-known/jwks.json"
+    }
+  },
+  "backend": [
+    {
+      "host": ["https://users.example.com"],
+      "url_pattern": "/users/{JWT.email}/profile",
+      "extra_config": {
+        "proxy": {
+          "escape_url_params": true
+        }
+      }
+    }
+  ]
+}
+```
+
+In this example, a token with the email claim `a?admin=1` produces a backend request to `/users/a%3Fadmin=1/profile`. Without the option, the backend receives `/users/a?admin=1/profile`, a different path with an extra `admin` query string parameter.
+
+The escaping depends on where the parameter is:
+
+| Position | Example | Result |
+|---|---|---|
+| Path | `/users/{id}` | Path escaping: `/`, `?`, `#`, `%` and spaces are encoded. `a/b` becomes `a%2Fb`. |
+| Query string | `/search?q={q}` | Query string escaping: `&` and `=` are encoded too. `x&admin=1` becomes `x%26admin%3D1`. |
+| Host ({{< badge >}}Enterprise{{< /badge >}}) | `http://{input_headers.X-Tenant}.example.com` | No escaping: only letters, digits, `.`, `-` and `_` are accepted. Anything else returns a `400`. |
+
+The default value is `false`, and values are injected as they come. Keep in mind these effects when you enable it:
+
+- Values that carry a `/` on purpose, like a parameter holding a full path, reach the backend escaped (`a%2Fb`).
+- A value that is already percent-encoded is encoded again: `a%2Fb` becomes `a%252Fb`, so the backend receives the value exactly as KrakenD got it. With [`disable_path_decoding`](/docs/service-settings/router-options/#disable_path_decoding) on, the endpoint `{variables}` arrive encoded and are encoded again.
 
 ## Connecting to HTTPS backends with self-signed certificates
 When using **self-signed certificates** in your backends, you must add the certificates to the local CA, or at least add them while developing the `allow_insecure_connections` setting to `true`. Example:
