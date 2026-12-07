@@ -1,5 +1,5 @@
 ---
-lastmod: 2026-11-26
+lastmod: 2026-12-07
 date: 2018-11-11
 linktitle: Sequential Proxy (chain reqs.)
 title: Sequential Proxying
@@ -89,6 +89,10 @@ And also:
 ```
 {{< note title="All values are represented as string" type="warning" >}}
 When using the `{resp0}` and similar variables, the value you get is always a string. This means that if, for instance, KrakenD takes data from an object that contains a `null` value (not an empty value), the variable will be a string containing `<nil>`. For instance, in the examples above, if the response contained `{"user": { "hash": null } }`, the final value of the `url_pattern` would be `/user/<nil>` and `/user?hash=<nil>` respectively.
+{{< /note >}}
+
+{{< note title="Response values can change the next backend URL" type="warning" >}}
+When a client can influence a field of a previous response, like a user name or a profile field, the field can alter the URL of the next backend. Set `escape_url_params` in the backends that use `{respX_...}` variables. KrakenD always returns a `400` for values with `.` or `..` path segments. See [Parameters in the URL pattern](/docs/backends/#parameters-in-the-url-pattern).
 {{< /note >}}
 
 ### Example of sequential proxy passing values on the `url_pattern`

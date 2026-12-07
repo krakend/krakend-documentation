@@ -1,5 +1,5 @@
 ---
-lastmod: 2026-11-26
+lastmod: 2026-12-07
 date: 2018-11-03
 linktitle: JWT Validation
 title: JWT Validation
@@ -288,6 +288,10 @@ POST /foo/1234567890
 Keep in mind that this syntax in the `url_pattern` field is only available if the backend loads the extra_config `"auth/validator"` and that **it does not work with nested attributes** in the payload.
 
 If KrakenD can't replace the claim's content for any reason, the backend receives a request to the literal URL `/foo/{JWT.sub}`.
+
+{{< note title="Claims the user can edit change the backend URL" type="warning" >}}
+When the user controls a claim, like `email`, `name` or `preferred_username` in many identity providers, a value like `a?admin=1` adds query string parameters to the backend URL. Set `escape_url_params` in the backend to encode these characters. KrakenD always returns a `400` for claims with `.` or `..` path segments. See [Parameters in the URL pattern](/docs/backends/#parameters-in-the-url-pattern).
+{{< /note >}}
 
 ## Propagate JWT claims as request headers
 It is possible to forward claims in a JWT as request headers. It is a common use case to have, for instance, the sub claim added as an `X-User` header to the request. The propagation makes that other KrakenD components, such as rate-limiting, can work with information in the token.
