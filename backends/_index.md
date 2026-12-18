@@ -1,5 +1,5 @@
 ---
-lastmod: 2026-12-07
+lastmod: 2026-12-18
 date: 2016-09-30
 toc: true
 aliases: ["/docs/backends/overview/"]
@@ -87,6 +87,9 @@ KrakenD returns a `400 Bad Request` when a parameter injected in the path of the
 The check applies only to the parameters that the `url_pattern` uses, and only to the path:
 
 - A segment is the text between two `/`. Values like `v1.2`, `a..b` or `file.txt` pass the check.
+- A `;` and anything after it in a segment don't count, because servers like Tomcat remove them before resolving the dot segments. `..;` and `..;x=1` return a `400`.
+- When a parameter shares a segment with a literal `.` of the `url_pattern`, KrakenD checks the final path too. For instance, `/compare/{a}..{b}` returns a `400` when `a` is `x/` and `b` is `/admin`, or when both are empty.
+- When `escape_url_params` is off, a value injected in the host ({{< badge >}}Enterprise{{< /badge >}}) can add a path with a `/`, and that path gets the same check: `http://{input_headers.X-Host}/users` returns a `400` for `x/../admin`.
 - Values in the query string pass as they are, so `/search?q={q}` accepts `..` as a search term.
 - The router also returns a `400` for endpoint `{variables}` equal to `.` or `..`, like a request to `/users/../admin`.
 - When `escape_url_params` is off, a value with an invalid percent-encoding, like `%2` or `%zz`, also returns a `400`, because the rest of the URL could complete it into a dot segment.
@@ -135,6 +138,23 @@ The default value is `false`, and values are injected as they come. Keep in mind
 
 - Values that carry a `/` on purpose, like a parameter holding a full path, reach the backend escaped (`a%2Fb`).
 - A value that is already percent-encoded is encoded again: `a%2Fb` becomes `a%252Fb`, so the backend receives the value exactly as KrakenD got it. With [`disable_path_decoding`](/docs/service-settings/router-options/#disable_path_decoding) on, the endpoint `{variables}` arrive encoded and are encoded again.
+
+### Rejection of Backslash Dot Segments
+Some backends treat a backslash as a path separator, like IIS and the ASP.NET applications behind it. For them, a value like `..\admin` (that KrakenD sends as `..%5Cadmin`) resolves to `../admin`, even though it passes the dot segment check. Set `reject_backslash_dot_segments` to `true` in the `proxy` namespace of these backends, so the check also splits the segments at `\` and `%5C`:
+
+```json
+{
+  "host": ["https://legacy.example.com"],
+  "url_pattern": "/users/{JWT.sub}/profile",
+  "extra_config": {
+    "proxy": {
+      "reject_backslash_dot_segments": true
+    }
+  }
+}
+```
+
+With this option, values like `..\admin`, `x\..` or `..%5Cadmin` return a `400`, with or without `escape_url_params`. Values like `a\b` or `v1..\x` pass. The default value is `false`, because a backslash is not a separator in a URL, and most backends treat it as a regular character.
 
 ## Connecting to HTTPS backends with self-signed certificates
 When using **self-signed certificates** in your backends, you must add the certificates to the local CA, or at least add them while developing the `allow_insecure_connections` setting to `true`. Example:
